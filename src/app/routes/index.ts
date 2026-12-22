@@ -4,6 +4,8 @@ import { UserRoutes } from "../modules/user/user.routes";
 import { VehicleRoutes } from "../modules/vehicles/vehicle.routes";
 import { BookingRoutes } from "../modules/bookings/booking.routes";
 import { PaymentRoutes } from "../modules/payment/payment.routes";
+import { ReviewRoutes } from "../modules/reviews/review.routes";
+import { DashboardRoutes } from "../modules/dashboard/dashboard.routes";
 
 export const router = Router();
 
@@ -13,6 +15,8 @@ const moduleRoutes = [
   { path: "/vehicles", route: VehicleRoutes },
   { path: "/bookings", route: BookingRoutes },
   { path: "/payments", route: PaymentRoutes },
+  { path: "/reviews", route: ReviewRoutes },
+  { path: "/dashboard", route: DashboardRoutes },
 ];
 
 router.get("/health", (_req, res) => {
