@@ -1,0 +1,32 @@
+model Vehicle {
+  id           String       @id @default(uuid())
+  ownerId      String
+  owner        User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title        String
+  brand        String
+  model        String
+  year         Int
+  type         VehicleType
+  transmission Transmission
+  fuelType     FuelType
+  seats        Int          @default(2)
+  city         String
+  address      String
+  pricePerDay  Decimal      @db.Decimal(10, 2)
+  plateNumber  String       @unique
+  description  String
+  images       String[]     @default([])
+  isAvailable  Boolean      @default(true)
+  avgRating    Float        @default(0)
+  reviewCount  Int          @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  bookings Booking[]
+  reviews  Review[]
+
+  @@index([type, city, isAvailable, pricePerDay])
+  @@index([ownerId, createdAt])
+  @@index([createdAt])
+  @@map("vehicles")
+}

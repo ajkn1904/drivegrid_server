@@ -1,0 +1,28 @@
+model Booking {
+  id            String        @id @default(uuid())
+  vehicleId     String
+  vehicle       Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  customerId    String
+  customer      User          @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  ownerId       String
+  owner         User          @relation("OwnerBookings", fields: [ownerId], references: [id], onDelete: Restrict)
+  startDate     DateTime
+  endDate       DateTime
+  totalDays     Int
+  totalAmount   Decimal       @db.Decimal(10, 2)
+  status        BookingStatus @default(PENDING)
+  paymentStatus PaymentStatus @default(UNPAID)
+  pickupNote    String?
+  cancelReason  String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payment Payment?
+  review  Review?
+
+  @@index([vehicleId, status, startDate, endDate])
+  @@index([customerId, createdAt])
+  @@index([ownerId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("bookings")
+}
