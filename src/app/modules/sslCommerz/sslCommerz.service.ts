@@ -65,7 +65,7 @@ const validatePayment = async (
     valId
   )}&store_id=${encodeURIComponent(config.SSL.STORE_ID)}&store_passwd=${encodeURIComponent(
     config.SSL.STORE_PASS
-  )}&format=json`;
+  )}&v=1&format=json`;
 
   const response = await axios.get(url, { timeout: 15000 });
   return response.data as ISSLCommerzValidationResult;

@@ -29,7 +29,7 @@ export default {
     STORE_PASS: process.env.STORE_PASS || "",
     SSL_PAYMENT_API:
       process.env.SSL_PAYMENT_API ||
-      "https://sandbox.sslcommerz.com/gwprocess/v3/api.php",
+      "https://sandbox.sslcommerz.com/gwprocess/v4/api.php",
     SSL_VALIDATION_API:
       process.env.SSL_VALIDATION_API ||
       "https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php",
