@@ -1,4 +1,10 @@
-import { Prisma } from "@prisma/client";
+import { BookingStatus, Prisma } from "@prisma/client";
+
+export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
+  BookingStatus.PENDING,
+  BookingStatus.PAID,
+  BookingStatus.APPROVED,
+];
 
 export const vehicleFilterableFields = [
   "searchTerm",

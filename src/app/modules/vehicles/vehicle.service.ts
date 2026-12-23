@@ -1,5 +1,4 @@
 import {
-  BookingStatus,
   FuelType,
   Prisma,
   Role,
@@ -13,6 +12,7 @@ import { IPaginationOptions, paginationHelper } from "../../helpers/paginationHe
 import { AuthUser } from "../../interfaces";
 import { prisma } from "../../utils/prisma";
 import {
+  ACTIVE_BOOKING_STATUSES,
   vehiclePublicSelect,
   vehicleSearchableFields,
   vehicleSortableFields,
@@ -33,11 +33,33 @@ export interface VehicleFilters {
   endDate?: string;
 }
 
-const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
-  BookingStatus.PENDING,
-  BookingStatus.PAID,
-  BookingStatus.APPROVED,
-];
+const getTodayUtc = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+};
+
+const withBookingState = <T extends { _count?: { bookings: number } }>(vehicle: T) => {
+  const activeBookingCount = vehicle._count?.bookings ?? 0;
+  const { _count: _unused, ...rest } = vehicle;
+  return {
+    ...rest,
+    activeBookingCount,
+    isBooked: activeBookingCount > 0,
+  };
+};
+
+const getActiveCountSelect = () => ({
+  _count: {
+    select: {
+      bookings: {
+        where: {
+          status: { in: ACTIVE_BOOKING_STATUSES },
+          endDate: { gte: getTodayUtc() },
+        },
+      },
+    },
+  },
+});
 
 const buildWhereClause = (
   filters: VehicleFilters,
@@ -144,10 +166,13 @@ const getAllVehicles = async (
 
   const where = buildWhereClause(filters, ownerId);
 
-  const [data, total] = await prisma.$transaction([
+  const [rows, total] = await prisma.$transaction([
     prisma.vehicle.findMany({
       where,
-      select: vehiclePublicSelect,
+      select: {
+        ...vehiclePublicSelect,
+        ...getActiveCountSelect(),
+      },
       skip,
       take: limit,
       orderBy: { [sortBy]: sortOrder },
@@ -162,7 +187,7 @@ const getAllVehicles = async (
       total,
       totalPages: Math.ceil(total / limit),
     },
-    data,
+    data: rows.map(withBookingState),
   };
 };
 
@@ -171,10 +196,11 @@ const getVehicleById = async (id: string) => {
     where: { id },
     select: {
       ...vehiclePublicSelect,
+      ...getActiveCountSelect(),
       bookings: {
         where: {
           status: { in: ACTIVE_BOOKING_STATUSES },
-          endDate: { gte: new Date() },
+          endDate: { gte: getTodayUtc() },
         },
         select: {
           startDate: true,
@@ -202,7 +228,7 @@ const getVehicleById = async (id: string) => {
     throw new AppError(StatusCodes.NOT_FOUND, "Vehicle not found");
   }
 
-  return vehicle;
+  return withBookingState(vehicle);
 };
 
 const updateVehicle = async (
