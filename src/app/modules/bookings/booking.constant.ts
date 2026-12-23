@@ -36,6 +36,7 @@ export const bookingListSelect = {
       title: true,
       type: true,
       city: true,
+      address: true,
       plateNumber: true,
       pricePerDay: true,
       images: true,
@@ -66,6 +67,14 @@ export const bookingListSelect = {
       status: true,
       gatewayName: true,
       paidAt: true,
+    },
+  },
+  review: {
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
     },
   },
 } satisfies Prisma.BookingSelect;
