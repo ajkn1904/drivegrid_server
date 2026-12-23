@@ -1,5 +1,6 @@
 import { Prisma, Role } from "@prisma/client";
 import { StatusCodes } from "http-status-codes";
+import { deleteImageFromCloudinary } from "../../../config/cloudinary.config";
 import AppError from "../../errors/AppError";
 import { IPaginationOptions, paginationHelper } from "../../helpers/paginationHelper";
 import { prisma } from "../../utils/prisma";
@@ -85,11 +86,40 @@ const getUserById = async (id: string) => {
 };
 
 const updateMyProfile = async (userId: string, payload: TUpdateProfilePayload) => {
-  return prisma.user.update({
+  const existing = await prisma.user.findUnique({
     where: { id: userId },
-    data: payload,
+    select: { id: true, avatarUrl: true },
+  });
+
+  if (!existing) {
+    throw new AppError(StatusCodes.NOT_FOUND, "User not found");
+  }
+
+  const { removeAvatar, ...rest } = payload;
+  const updateData: Prisma.UserUpdateInput = { ...rest };
+
+  if (removeAvatar && !rest.avatarUrl) {
+    updateData.avatarUrl = null;
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: updateData,
     select: safeUserSelect,
   });
+
+  // Delete old Cloudinary avatar only after DB update succeeds
+  const replaced =
+    Boolean(rest.avatarUrl) &&
+    Boolean(existing.avatarUrl) &&
+    existing.avatarUrl !== rest.avatarUrl;
+  const removed = Boolean(removeAvatar) && Boolean(existing.avatarUrl);
+
+  if ((replaced || removed) && existing.avatarUrl) {
+    await deleteImageFromCloudinary(existing.avatarUrl);
+  }
+
+  return updated;
 };
 
 const changeUserRole = async (targetUserId: string, role: Role, actingAdminId: string) => {

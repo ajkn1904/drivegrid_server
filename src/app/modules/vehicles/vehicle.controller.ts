@@ -6,8 +6,20 @@ import sendResponse from "../../utils/sendResponse";
 import { vehicleFilterableFields } from "./vehicle.constant";
 import { VehicleService } from "./vehicle.service";
 
+const getUploadedPaths = (req: Request): string[] => {
+  if (!Array.isArray(req.files)) return [];
+  return req.files.map((file) => file.path).filter(Boolean);
+};
+
 const createVehicle = catchAsync(async (req: Request, res: Response) => {
-  const result = await VehicleService.createVehicle(req.user!.userId, req.body);
+  const uploadedImages = getUploadedPaths(req);
+  const existingBodyImages = Array.isArray(req.body.images) ? req.body.images : [];
+  const payload = {
+    ...req.body,
+    images: [...existingBodyImages, ...uploadedImages].slice(0, 6),
+  };
+
+  const result = await VehicleService.createVehicle(req.user!.userId, payload);
 
   sendResponse(res, {
     statusCode: StatusCodes.CREATED,
@@ -67,10 +79,23 @@ const getVehicleById = catchAsync(async (req: Request, res: Response) => {
 });
 
 const updateVehicle = catchAsync(async (req: Request, res: Response) => {
+  const uploadedImages = getUploadedPaths(req);
+  const hasExplicitImages = Array.isArray(req.body.images);
+  const payload =
+    uploadedImages.length > 0 || hasExplicitImages
+      ? {
+          ...req.body,
+          images: [...(hasExplicitImages ? req.body.images : []), ...uploadedImages].slice(
+            0,
+            6
+          ),
+        }
+      : req.body;
+
   const result = await VehicleService.updateVehicle(
     String(req.params.id),
     req.user!,
-    req.body
+    payload
   );
 
   sendResponse(res, {

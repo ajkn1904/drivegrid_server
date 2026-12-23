@@ -7,6 +7,7 @@ import {
   VehicleType,
 } from "@prisma/client";
 import { StatusCodes } from "http-status-codes";
+import { deleteImageFromCloudinary } from "../../../config/cloudinary.config";
 import AppError from "../../errors/AppError";
 import { IPaginationOptions, paginationHelper } from "../../helpers/paginationHelper";
 import { AuthUser } from "../../interfaces";
@@ -211,7 +212,7 @@ const updateVehicle = async (
 ) => {
   const existing = await prisma.vehicle.findUnique({
     where: { id },
-    select: { id: true, ownerId: true },
+    select: { id: true, ownerId: true, images: true },
   });
 
   if (!existing) {
@@ -222,17 +223,28 @@ const updateVehicle = async (
     throw new AppError(StatusCodes.FORBIDDEN, "You can only edit your own vehicles");
   }
 
-  return prisma.vehicle.update({
+  const updated = await prisma.vehicle.update({
     where: { id },
     data: payload,
     select: vehiclePublicSelect,
   });
+
+  // Delete any removed/replaced Cloudinary images after DB update succeeds
+  if (Array.isArray(payload.images)) {
+    const nextSet = new Set(payload.images);
+    const removedImages = existing.images.filter((url) => !nextSet.has(url));
+    if (removedImages.length > 0) {
+      await Promise.all(removedImages.map((url) => deleteImageFromCloudinary(url)));
+    }
+  }
+
+  return updated;
 };
 
 const deleteVehicle = async (id: string, user: AuthUser) => {
   const existing = await prisma.vehicle.findUnique({
     where: { id },
-    select: { id: true, ownerId: true },
+    select: { id: true, ownerId: true, images: true },
   });
 
   if (!existing) {
@@ -258,6 +270,11 @@ const deleteVehicle = async (id: string, user: AuthUser) => {
   }
 
   await prisma.vehicle.delete({ where: { id } });
+
+  if (existing.images.length > 0) {
+    await Promise.all(existing.images.map((url) => deleteImageFromCloudinary(url)));
+  }
+
   return { id };
 };
 

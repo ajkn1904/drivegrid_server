@@ -7,10 +7,13 @@ cloudinary.config({
   api_secret: config.cloudinary.api_secret,
 });
 
-export const deleteImageFromCloudinary = async (url: string) => {
+export const deleteImageFromCloudinary = async (url?: string | null) => {
+  if (!url || !url.includes("res.cloudinary.com")) return;
+
   try {
-    const regex = /\/v\d+\/(.*?)\.(jpg|jpeg|png|gif|webp)$/i;
-    const match = url.match(regex);
+    // Handles URLs with optional transformations and folders: /upload/v123/drivegrid/file.jpg
+    const cleanUrl = url.split("?")[0];
+    const match = cleanUrl.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-zA-Z0-9]+$/);
     if (match?.[1]) {
       await cloudinary.uploader.destroy(match[1]);
     }

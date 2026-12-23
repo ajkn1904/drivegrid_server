@@ -37,7 +37,11 @@ const getUserById = catchAsync(async (req: Request, res: Response) => {
 });
 
 const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
-  const result = await UserService.updateMyProfile(req.user!.userId, req.body);
+  const payload = {
+    ...req.body,
+    ...(req.file?.path ? { avatarUrl: req.file.path } : {}),
+  };
+  const result = await UserService.updateMyProfile(req.user!.userId, payload);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
