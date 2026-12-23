@@ -99,7 +99,10 @@ const updateBookingStatus = catchAsync(async (req: Request, res: Response) => {
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
-    message: `Booking marked as ${result.status}`,
+    message:
+      result.status === "CANCELLED" && result.paymentStatus === "REFUNDED"
+        ? "Booking cancelled and payment refunded"
+        : `Booking marked as ${result.status}`,
     data: result,
   });
 });

@@ -298,16 +298,34 @@ const updateBookingStatus = async (
     );
   }
 
-  return prisma.booking.update({
-    where: { id },
-    data: {
-      status: payload.status,
-      ...(payload.status === BookingStatus.CANCELLED && payload.cancelReason
-        ? { cancelReason: payload.cancelReason }
-        : {}),
-    },
-    select: bookingListSelect,
+  const shouldRefund =
+    payload.status === BookingStatus.CANCELLED &&
+    booking.paymentStatus === PaymentStatus.PAID;
+
+  const updatedBooking = await prisma.$transaction(async (tx) => {
+    const nextBooking = await tx.booking.update({
+      where: { id },
+      data: {
+        status: payload.status,
+        ...(shouldRefund ? { paymentStatus: PaymentStatus.REFUNDED } : {}),
+        ...(payload.status === BookingStatus.CANCELLED && payload.cancelReason
+          ? { cancelReason: payload.cancelReason }
+          : {}),
+      },
+      select: bookingListSelect,
+    });
+
+    if (shouldRefund) {
+      await tx.payment.updateMany({
+        where: { bookingId: id, status: PaymentStatus.PAID },
+        data: { status: PaymentStatus.REFUNDED },
+      });
+    }
+
+    return nextBooking;
   });
+
+  return updatedBooking;
 };
 
 export const BookingService = {
